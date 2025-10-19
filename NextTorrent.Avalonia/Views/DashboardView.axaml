@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:NextTorrent.Avalonia.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="NextTorrent.Avalonia.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+
+    <ScrollViewer>
+        <StackPanel Margin="32" Spacing="24">
+
+            <!-- Stats Cards Section -->
+            <StackPanel Spacing="16">
+                <TextBlock Classes="heading2" Text="Dashboard" Margin="0,0,0,8"/>
+
+                <WrapPanel>
+                    <!-- Bytes Uploaded Card -->
+                    <Border Classes="statCard" Background="{StaticResource PrimaryBrush}" Margin="0,0,16,16">
+                        <StackPanel Spacing="8">
+                            <Path Data="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"
+                                  Fill="#000000" Width="24" Height="24" Stretch="Uniform" Opacity="0.3"/>
+                            <TextBlock Classes="statValue" Text="{Binding BytesUploaded}"/>
+                            <TextBlock Classes="statLabel" Text="Bytes uploaded"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Bytes Downloaded Card -->
+                    <Border Classes="statCard" Background="{StaticResource SecondaryBrush}" Margin="0,0,16,16">
+                        <StackPanel Spacing="8">
+                            <Path Data="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2z"
+                                  Fill="#000000" Width="24" Height="24" Stretch="Uniform" Opacity="0.3"/>
+                            <TextBlock Classes="statValue" Text="{Binding BytesDownloaded}"/>
+                            <TextBlock Classes="statLabel" Text="Bytes downloaded"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Used Storage Card -->
+                    <Border Classes="statCard" Background="{StaticResource TertiaryBrush}" Margin="0,0,16,16">
+                        <StackPanel Spacing="8">
+                            <Grid>
+                                <Path Data="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"
+                                      Fill="#000000" Width="24" Height="24" Stretch="Uniform" Opacity="0.3"/>
+                                <TextBlock Text="{Binding UploadPercentage}" FontSize="10" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,4,0,0"/>
+                            </Grid>
+                            <TextBlock Classes="statValue" Text="{Binding BytesUsed}"/>
+                            <TextBlock Classes="statLabel" Text="Used of 20 Gb"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Drag & Drop Area Card -->
+                    <Border Classes="statCard" Background="{StaticResource BackgroundSecondaryBrush}"
+                            BorderBrush="{StaticResource QuaternaryBrush}" BorderThickness="2"
+                            Margin="0,0,16,16">
+                        <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Ellipse Width="48" Height="48" Fill="{StaticResource PrimaryBrush}"
+                                     HorizontalAlignment="Center">
+                            </Ellipse>
+                            <StackPanel Spacing="4" HorizontalAlignment="Center">
+                                <TextBlock Classes="heading2" Text="Drag &amp; Drop torrent"
+                                           HorizontalAlignment="Center" FontSize="14"/>
+                                <TextBlock Classes="subtitle" Text="files here or"
+                                           HorizontalAlignment="Center"/>
+                                <Button Content="Browse"
+                                        Foreground="{StaticResource PrimaryBrush}"
+                                        Background="Transparent" BorderThickness="0"
+                                        HorizontalAlignment="Center" FontWeight="SemiBold"
+                                        Click="OnBrowseClick"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
+            </StackPanel>
+
+            <!-- Recent Torrents Section -->
+            <StackPanel Spacing="16">
+                <TextBlock Classes="heading2" Text="Recent Torrents" Margin="0,8,0,8"/>
+
+                <ItemsControl ItemsSource="{Binding RecentTorrents}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:TorrentItemViewModel">
+                            <Border Classes="card" Margin="0,0,0,12">
+                                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto">
+
+                                    <!-- File Icon -->
+                                    <Border Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"
+                                            Background="{StaticResource SecondaryBrush}"
+                                            Width="48" Height="48" CornerRadius="8"
+                                            Margin="0,0,16,0" VerticalAlignment="Center">
+                                        <Path Data="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"
+                                              Fill="#000000" Width="24" Height="24" Stretch="Uniform" Opacity="0.3"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+
+                                    <!-- Torrent Info -->
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Spacing="4">
+                                        <TextBlock Text="{Binding Name}"
+                                                   Classes="heading2"
+                                                   FontSize="14"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <TextBlock Text="{Binding Size}" Classes="subtitle"/>
+                                            <TextBlock Text="{Binding StateText}" Classes="subtitle"
+                                                       Foreground="{StaticResource PrimaryBrush}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <!-- Progress -->
+                                    <TextBlock Grid.Row="0" Grid.Column="2"
+                                               Text="{Binding Progress, StringFormat='{}{0:0}%'}"
+                                               Classes="heading2"
+                                               FontSize="16"
+                                               Foreground="{StaticResource PrimaryBrush}"
+                                               VerticalAlignment="Center"/>
+
+                                    <!-- Progress Bar -->
+                                    <ProgressBar Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                                 Classes="torrentProgress"
+                                                 Value="{Binding Progress}"
+                                                 Minimum="0" Maximum="100"
+                                                 Margin="0,8,0,0"/>
+
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>
