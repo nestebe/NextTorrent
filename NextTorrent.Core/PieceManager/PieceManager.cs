@@ -18,6 +18,7 @@ public class PieceManager
 
     public int PieceCount { get; }
     public long TotalSize { get; }
+    public long DownloadedBytes => GetBytesDownloaded();
 
     public PieceManager(TorrentFile torrent, string downloadPath)
     {
@@ -247,6 +248,20 @@ public class PieceManager
     }
 
     /// <summary>
+    /// Marks a block as pending (requested but not yet received)
+    /// </summary>
+    public void MarkBlockAsPending(int pieceIndex, int offset)
+    {
+        lock (_lock)
+        {
+            if (_pieces.TryGetValue(pieceIndex, out var piece))
+            {
+                piece.MarkBlockAsPending(offset);
+            }
+        }
+    }
+
+    /// <summary>
     /// Gets a list of pieces we don't have
     /// </summary>
     public List<int> GetMissingPieces()
@@ -339,6 +354,7 @@ internal class Piece
     private readonly int _blockSize;
     private readonly byte[] _data;
     private readonly bool[] _blocks;
+    private readonly bool[] _pendingBlocks; // Tracks blocks that are requested but not yet received
 
     public bool IsComplete { get; private set; }
 
@@ -351,6 +367,7 @@ internal class Piece
 
         var blockCount = (int)((size + blockSize - 1) / blockSize);
         _blocks = new bool[blockCount];
+        _pendingBlocks = new bool[blockCount];
     }
 
     public bool AddBlock(int offset, byte[] data)
@@ -368,6 +385,7 @@ internal class Piece
 
         Buffer.BlockCopy(data, 0, _data, offset, data.Length);
         _blocks[blockIndex] = true;
+        _pendingBlocks[blockIndex] = false; // Clear pending flag when we receive the block
 
         // Check if piece is complete
         IsComplete = _blocks.All(b => b);
@@ -375,11 +393,21 @@ internal class Piece
         return true;
     }
 
+    public void MarkBlockAsPending(int offset)
+    {
+        var blockIndex = offset / _blockSize;
+        if (blockIndex >= 0 && blockIndex < _pendingBlocks.Length)
+        {
+            _pendingBlocks[blockIndex] = true;
+        }
+    }
+
     public BlockRequest? GetNextBlockRequest()
     {
         for (int i = 0; i < _blocks.Length; i++)
         {
-            if (!_blocks[i])
+            // Skip blocks that are already received OR currently pending
+            if (!_blocks[i] && !_pendingBlocks[i])
             {
                 var offset = i * _blockSize;
                 var length = (int)Math.Min(_blockSize, _size - offset);

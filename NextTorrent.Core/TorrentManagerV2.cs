@@ -366,6 +366,7 @@ public class TorrentManagerV2 : IDisposable
         {
             case UnchokeMessage:
                 Log($"Unchoked by {peerState.Key}");
+                // Start requesting pieces from this peer
                 await RequestPiecesFromPeerAsync(peerState, cancellationToken);
                 break;
 
@@ -378,6 +379,9 @@ public class TorrentManagerV2 : IDisposable
                 Log($"Received bitfield from {peerState.Key}");
                 // Update rarity tracking for rarest-first selection
                 _pieceSelector.AddPeerBitfield(bitfield.Bitfield);
+                // Start requesting pieces if we're unchoked
+                if (!peerState.Connection!.PeerChoking)
+                    await RequestPiecesFromPeerAsync(peerState, cancellationToken);
                 break;
 
             case HaveMessage have:
@@ -396,11 +400,16 @@ public class TorrentManagerV2 : IDisposable
                 break;
 
             case PieceMessage piece:
+                Log($"[DEBUG] Received PieceMessage from {peerState.Key}: piece={piece.Index}, begin={piece.Begin}, length={piece.Block.Length}");
                 await HandlePieceMessageAsync(peerState, piece, cancellationToken);
                 break;
 
             case RequestMessage request:
                 // Peer is requesting from us - not implemented yet
+                break;
+
+            default:
+                Log($"[DEBUG] Received unknown message type from {peerState.Key}: {message.GetType().Name}");
                 break;
         }
     }
@@ -412,18 +421,26 @@ public class TorrentManagerV2 : IDisposable
         // Mark block as complete in coordinator
         _downloadCoordinator.CompleteBlock(blockRequest);
 
+        // Decrement pending requests counter
+        if (peerState.PendingRequests > 0)
+            peerState.PendingRequests--;
+
         // Add to piece manager
         var added = _pieceManager.AddBlock(piece.Index, piece.Begin, piece.Block);
 
         if (added)
         {
-            // Try to verify and save
+            // Only verify if piece might be complete (VerifyAndSavePieceAsync checks IsComplete internally)
             var verified = await _pieceManager.VerifyAndSavePieceAsync(piece.Index, cancellationToken);
 
             if (verified)
             {
                 Log($"Piece {piece.Index} complete and verified");
                 OnPieceDownloaded(piece.Index);
+
+                // Clear current piece if this peer was working on it
+                if (peerState.CurrentPiece == piece.Index)
+                    peerState.CurrentPiece = null;
 
                 // Broadcast Have to all peers
                 var haveMessage = new HaveMessage(piece.Index);
@@ -458,25 +475,73 @@ public class TorrentManagerV2 : IDisposable
 
     private async Task RequestPiecesFromPeerAsync(PeerState peerState, CancellationToken cancellationToken)
     {
-        if (peerState.Connection == null || peerState.Connection.PeerChoking)
-            return;
-
-        // Request up to 10 blocks
-        for (int i = 0; i < 10; i++)
+        if (peerState.Connection == null)
         {
-            var piece = _pieceSelector.SelectNextPiece(peerState.Bitfield);
+            Log($"[WARN] RequestPieces called with null connection for {peerState.Key}");
+            return;
+        }
 
-            if (!piece.HasValue)
+        if (peerState.Connection.PeerChoking)
+        {
+            Log($"[DEBUG] Peer {peerState.Key} is choking us, can't request");
+            return;
+        }
+
+        // Only request more blocks if we have less than 10 pending
+        if (peerState.PendingRequests >= 10)
+        {
+            Log($"[DEBUG] Peer {peerState.Key} already has {peerState.PendingRequests} pending requests");
+            return;
+        }
+
+        Log($"[DEBUG] Starting RequestPiecesFromPeerAsync for {peerState.Key}, pending={peerState.PendingRequests}, hasbitfield={peerState.Bitfield != null}");
+
+        var requestedBlocks = new List<(int piece, int offset)>();
+        int loopCount = 0;
+
+        // Request blocks until we have 10 pending
+        while (peerState.PendingRequests < 10)
+        {
+            loopCount++;
+            if (loopCount > 50) // Prevent infinite loop
+            {
+                Log($"[ERROR] RequestPieces loop exceeded 50 iterations for {peerState.Key}");
                 break;
+            }
 
-            var blockRequest = _pieceManager.GetNextBlockRequest(piece.Value);
+            // If we don't have a current piece, select a new one
+            if (!peerState.CurrentPiece.HasValue)
+            {
+                peerState.CurrentPiece = _pieceSelector.SelectNextPiece(peerState.Bitfield);
+
+                if (!peerState.CurrentPiece.HasValue)
+                {
+                    Log($"[DEBUG] No piece available for {peerState.Key}");
+                    break; // No more pieces available
+                }
+
+                Log($"[DEBUG] Selected piece {peerState.CurrentPiece.Value} for {peerState.Key}");
+            }
+
+            // Get the next block to request for the current piece
+            var blockRequest = _pieceManager.GetNextBlockRequest(peerState.CurrentPiece.Value);
 
             if (blockRequest == null)
+            {
+                Log($"[DEBUG] No more blocks for piece {peerState.CurrentPiece.Value}");
+                // No more blocks for this piece, select a new piece on next iteration
+                peerState.CurrentPiece = null;
                 continue;
+            }
 
-            // Check if already requested
+            // Check if this block is already being requested
             if (!_downloadCoordinator.RequestBlock(blockRequest))
+            {
+                Log($"[DEBUG] Block p{blockRequest.PieceIndex}:o{blockRequest.Offset} already requested, selecting different piece");
+                // Block already requested by another peer, select a different piece
+                peerState.CurrentPiece = null;
                 continue;
+            }
 
             try
             {
@@ -486,12 +551,30 @@ public class TorrentManagerV2 : IDisposable
                     blockRequest.Length);
 
                 await peerState.Connection.SendMessageAsync(requestMessage, cancellationToken);
+                peerState.PendingRequests++;
+                requestedBlocks.Add((blockRequest.PieceIndex, blockRequest.Offset));
+
+                // Mark block as pending in piece manager so GetNextBlockRequest will skip it
+                _pieceManager.MarkBlockAsPending(blockRequest.PieceIndex, blockRequest.Offset);
             }
-            catch
+            catch (Exception ex)
             {
+                Log($"[ERROR] Failed to send request to {peerState.Key}: {ex.Message}");
                 _downloadCoordinator.CompleteBlock(blockRequest);
                 throw;
             }
+        }
+
+        if (requestedBlocks.Count > 0)
+        {
+            var summary = string.Join(", ", requestedBlocks.Take(5).Select(b => $"p{b.piece}:o{b.offset}"));
+            if (requestedBlocks.Count > 5)
+                summary += $" ... (+{requestedBlocks.Count - 5} more)";
+            Log($"[INFO] Sent {requestedBlocks.Count} requests to {peerState.Key}: {summary}");
+        }
+        else
+        {
+            Log($"[WARN] RequestPiecesFromPeerAsync sent 0 requests to {peerState.Key} after {loopCount} iterations");
         }
     }
 
@@ -712,4 +795,6 @@ internal class PeerState
     public PeerConnection? Connection { get; set; }
     public string Key { get; set; } = string.Empty;
     public byte[]? Bitfield { get; set; }
+    public int? CurrentPiece { get; set; } // The piece this peer is currently downloading
+    public int PendingRequests { get; set; } // Number of outstanding block requests
 }

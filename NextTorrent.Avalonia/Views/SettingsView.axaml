@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:NextTorrent.Avalonia.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="NextTorrent.Avalonia.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <ScrollViewer>
+        <StackPanel Margin="32" Spacing="24" MaxWidth="800">
+
+            <!-- Header -->
+            <StackPanel Spacing="8">
+                <TextBlock Classes="heading1" Text="Settings"/>
+                <TextBlock Classes="subtitle" Text="Configure NextTorrent preferences"/>
+            </StackPanel>
+
+            <!-- Download Settings -->
+            <Border Classes="card">
+                <StackPanel Spacing="16">
+                    <TextBlock Classes="heading2" Text="Download Settings"/>
+
+                    <!-- Download Path -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Download Path" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                        <TextBlock Text="Default location for downloaded torrents"
+                                   Classes="subtitle" FontSize="12"/>
+
+                        <Grid ColumnDefinitions="*,Auto,Auto">
+                            <TextBox Grid.Column="0"
+                                     Text="{Binding DownloadPath}"
+                                     Watermark="C:\Downloads\NextTorrent"
+                                     Margin="0,0,8,0"/>
+
+                            <Button Grid.Column="1"
+                                    Content="Browse..."
+                                    Click="OnBrowseFolderClick"
+                                    Background="{StaticResource BackgroundTertiaryBrush}"
+                                    Foreground="{StaticResource TextPrimaryBrush}"
+                                    Padding="16,8" CornerRadius="8"
+                                    Margin="0,0,8,0"/>
+
+                            <Button Grid.Column="2"
+                                    Content="📁 Open"
+                                    Command="{Binding OpenDownloadFolderCommand}"
+                                    Background="{StaticResource BackgroundTertiaryBrush}"
+                                    Foreground="{StaticResource TextPrimaryBrush}"
+                                    Padding="16,8" CornerRadius="8"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Max Connected Peers -->
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Maximum Connected Peers" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                        <TextBlock Text="Higher values may increase download speed but use more bandwidth"
+                                   Classes="subtitle" FontSize="12"/>
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Slider Grid.Column="0"
+                                    Value="{Binding MaxConnectedPeers}"
+                                    Minimum="10" Maximum="200"
+                                    TickFrequency="10"
+                                    IsSnapToTickEnabled="True"
+                                    Margin="0,0,16,0"/>
+
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding MaxConnectedPeers}"
+                                       FontWeight="Bold"
+                                       FontSize="16"
+                                       Foreground="{StaticResource PrimaryBrush}"
+                                       VerticalAlignment="Center"
+                                       MinWidth="40"
+                                       TextAlignment="Right"/>
+                        </Grid>
+                    </StackPanel>
+
+                </StackPanel>
+            </Border>
+
+            <!-- Protocol Settings -->
+            <Border Classes="card">
+                <StackPanel Spacing="16">
+                    <TextBlock Classes="heading2" Text="Protocol Settings"/>
+
+                    <!-- Enable DHT -->
+                    <StackPanel Spacing="8">
+                        <CheckBox IsChecked="{Binding EnableDHT}"
+                                  Content="Enable DHT (Distributed Hash Table)"/>
+                        <TextBlock Text="Allows finding peers without tracker (BEP 5)"
+                                   Classes="subtitle" FontSize="12" Margin="28,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Enable PEX -->
+                    <StackPanel Spacing="8">
+                        <CheckBox IsChecked="{Binding EnablePEX}"
+                                  Content="Enable PEX (Peer Exchange)"/>
+                        <TextBlock Text="Share peer information with connected peers"
+                                   Classes="subtitle" FontSize="12" Margin="28,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- Enable µTP -->
+                    <StackPanel Spacing="8">
+                        <CheckBox IsChecked="{Binding EnableUTP}"
+                                  Content="Enable µTP (Micro Transport Protocol)"/>
+                        <TextBlock Text="Uses UDP instead of TCP to reduce network congestion (BEP 29)"
+                                   Classes="subtitle" FontSize="12" Margin="28,0,0,0"/>
+                    </StackPanel>
+
+                </StackPanel>
+            </Border>
+
+            <!-- Action Buttons -->
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <Button Grid.Column="1"
+                        Content="Reset to Default"
+                        Command="{Binding ResetToDefaultCommand}"
+                        Background="Transparent"
+                        BorderBrush="{StaticResource TextSecondaryBrush}"
+                        BorderThickness="1"
+                        Foreground="{StaticResource TextSecondaryBrush}"
+                        Padding="20,10" CornerRadius="8"
+                        Margin="0,0,12,0"/>
+
+                <Button Grid.Column="2"
+                        Content="Save Settings"
+                        Command="{Binding SaveSettingsCommand}"
+                        Background="{StaticResource PrimaryBrush}"
+                        Foreground="#000000"
+                        FontWeight="SemiBold"
+                        Padding="24,10" CornerRadius="8"/>
+            </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

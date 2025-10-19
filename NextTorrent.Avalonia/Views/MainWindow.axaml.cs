@@ -34,5 +34,13 @@ namespace NextTorrent.Avalonia.Views
                 viewModel.NavigateToLogs();
             }
         }
+
+        private void OnSettingsClick(object? sender, RoutedEventArgs e)
+        {
+            if (DataContext is MainWindowViewModel viewModel)
+            {
+                viewModel.NavigateToSettings();
+            }
+        }
     }
 }
