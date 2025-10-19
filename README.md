@@ -323,7 +323,7 @@ NextTorrent.Console/                 # Console application
 └── Program.cs                      # CLI interface
 ```
 
-## 🔍 Technical Details
+## Technical Details
 
 ### Bencode Format
 
@@ -625,14 +625,14 @@ dotnet run --project NextTorrent.Console test.torrent
 - [Transmission](https://transmissionbt.com/)
 - [qBittorrent](https://www.qbittorrent.org/)
 
-## ⚖️ License
+## License
 
 This project is provided for educational and demonstration purposes. Use of this software must comply with:
 - Copyright laws in your jurisdiction
 - Tracker terms of use
 - Intellectual property rights
 
-## ⚠️ Warning
+## Warning
 
 **This software is provided "as is", without warranty of any kind.**
 
