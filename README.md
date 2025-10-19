@@ -81,13 +81,13 @@ Final statistics:
 ### Technical Improvements
 
 - **Download Coordinator**: Prevents duplicate block downloads
-- **Piece Selector**: Intelligent piece selection
+- **Piece Selector**: Rarest-first piece selection with availability tracking
 - **Multi-peer management**: Simultaneous connections to multiple peers
 - **Timeouts and retry**: Robust network error handling
 - **Detailed logging**: Complete operation tracking
 - **Event system**: Real-time notifications (progress, pieces, state)
 - **Torrent creation**: Tool for creating .torrent files
-**14 BEPs implemented** | **Multi-protocol** (HTTP/HTTPS/UDP Tracker, DHT, LSD, WebSeed, Scrape) | **IPv6 Ready** | **Private Torrent Support**
+**15 BEPs implemented** | **Multi-protocol** (HTTP/HTTPS/UDP Tracker, DHT, LSD, WebSeed, Scrape, µTP) | **IPv6 Ready** | **Private Torrent Support**
 
 ## Features
 
@@ -110,6 +110,7 @@ Final statistics:
   - SHA1 verification of each piece
   - Progressive disk saving
   - Single-file and multi-file support
+  - Rarest-first piece selection strategy
 
 #### BEP 10 - Extension Protocol
 - ✅ Extension handshake
@@ -180,6 +181,15 @@ Final statistics:
 - ✅ UDP scrape protocol (action 2)
 - ✅ Multi-torrent scrape support
 - ✅ Statistics: seeders (complete), leechers (incomplete), completed downloads
+
+#### BEP 29 - µTP (Micro Transport Protocol)
+- ✅ UDP-based reliable transport protocol
+- ✅ Complete µTP packet structure (ST_DATA, ST_FIN, ST_STATE, ST_RESET, ST_SYN)
+- ✅ LEDBAT congestion control algorithm
+- ✅ Connection management (connect, send, receive, close)
+- ✅ Packet retransmission and timeout handling
+- ✅ One-way delay measurement for congestion control
+
 ### Programmatic usage
 
 ```csharp
@@ -301,6 +311,10 @@ NextTorrent.Core/                    # Main library (~6000 lines)
 │   ├── ExtensionProtocol.cs        # Extension handshake and messages
 │   ├── PeerExchange.cs             # PEX (BEP 11)
 │   └── MetadataExchange.cs         # ut_metadata (BEP 9)
+├── Utp/                            # µTP Transport Protocol (BEP 29)
+│   ├── UtpPacket.cs                # µTP packet structure and encoding
+│   ├── LedbatCongestionControl.cs  # LEDBAT congestion control algorithm
+│   └── UtpSocket.cs                # µTP socket and listener
 ├── TorrentManager.cs               # Main manager (legacy)
 ├── TorrentManagerV2.cs             # Improved manager (BEP 15, 27)
 └── TorrentCreator.cs               # Torrent creation (BEP 27 support)
@@ -400,6 +414,35 @@ GET /scrape?info_hash=<20 bytes URL-encoded>&info_hash=<...>
 }
 ```
 
+### µTP (Micro Transport Protocol)
+
+**Packet Header (20 bytes):**
+```
+[1 byte: version(4 bits) | type(4 bits)]
+[1 byte: extension]
+[2 bytes: connection_id]
+[4 bytes: timestamp_microseconds]
+[4 bytes: timestamp_difference_microseconds]
+[4 bytes: wnd_size]
+[2 bytes: seq_nr]
+[2 bytes: ack_nr]
+[payload...]
+```
+
+**Packet Types:**
+- `ST_DATA (0)`: Data packet with payload
+- `ST_FIN (1)`: Connection termination
+- `ST_STATE (2)`: Acknowledgment without data
+- `ST_RESET (3)`: Connection reset
+- `ST_SYN (4)`: Connection establishment
+
+**LEDBAT Congestion Control:**
+- **Target Delay**: 100ms one-way delay
+- **Window Adjustment**: Based on queuing delay vs target
+- **Formula**: `window += GAIN * (TARGET - queuing_delay) / TARGET`
+- **Packet Loss**: Window reduced by 50% (multiplicative decrease)
+- **ACK Received**: Slow additive increase (1/window per ACK)
+
 ### Peer Wire Protocol
 
 **1. Handshake (68 bytes)**
@@ -432,9 +475,10 @@ GET /scrape?info_hash=<20 bytes URL-encoded>&info_hash=<...>
 
 **Download process:**
 
-1. **Piece selection**: PieceSelector chooses the next piece
-   - Currently: sequential selection
-   - TODO: implement rarest-first
+1. **Piece selection**: PieceSelector chooses the next piece using rarest-first strategy
+   - Tracks piece availability across all connected peers
+   - Prioritizes downloading rare pieces first
+   - Improves overall swarm health and download efficiency
 
 2. **Block division**: Each piece is divided into 16 KB blocks
    - Last piece may be smaller
@@ -463,7 +507,7 @@ GET /scrape?info_hash=<20 bytes URL-encoded>&info_hash=<...>
 
 ## BEP Specifications
 
-### ✅ Complete and Tested (14 BEPs)
+### ✅ Complete and Tested (15 BEPs)
 
 | BEP | Title | Status |
 |-----|-------|--------|
@@ -480,19 +524,19 @@ GET /scrape?info_hash=<20 bytes URL-encoded>&info_hash=<...>
 | [BEP 20](https://www.bittorrent.org/beps/bep_0020.html) | Peer ID Conventions | ✅ Complete |
 | [BEP 23](https://www.bittorrent.org/beps/bep_0023.html) | Tracker Returns Compact Peer Lists | ✅ Complete |
 | [BEP 27](https://www.bittorrent.org/beps/bep_0027.html) | Private Torrents | ✅ Complete |
+| [BEP 29](https://www.bittorrent.org/beps/bep_0029.html) | µTP (Micro Transport Protocol) | ✅ Complete |
 | [BEP 48](https://www.bittorrent.org/beps/bep_0048.html) | Tracker Protocol Extension: Scrape | ✅ Complete |
 
 ### 📋 To Implement (optional)
 
 | BEP | Title | Priority |
 |-----|-------|----------|
-| [BEP 29](https://www.bittorrent.org/beps/bep_0029.html) | uTorrent Transport Protocol (uTP) | 🟢 Low |
 | [BEP 52](https://www.bittorrent.org/beps/bep_0052.html) | The BitTorrent Protocol Specification v2 | 🟢 Low |
 
 ## 🎯 Future Improvements
 
 ### Short term
-- [ ] Implement rarest-first piece selection
+- [x] ~~Implement rarest-first piece selection~~ ✅ **DONE**
 - [ ] Resume after interruption
 - [ ] Bandwidth limiting
 - [ ] Active upload (improved seeding)
@@ -505,7 +549,6 @@ GET /scrape?info_hash=<20 bytes URL-encoded>&info_hash=<...>
 - [ ] Detailed statistics (upload/download rates)
 
 ### Long term
-- [ ] uTP (BEP 29) - Transport protocol
 - [ ] BitTorrent v2 (BEP 52) - New spec
 - [ ] Super-seeding mode
 - [ ] Encryption (MSE/PE)
@@ -515,9 +558,8 @@ GET /scrape?info_hash=<20 bytes URL-encoded>&info_hash=<...>
 1. **Basic DHT**: Functional DHT implementation but no advanced Kademlia routing table
 2. **No resume**: Download restarts from scratch if interrupted
 3. **Limited upload**: No complete active upload implementation
-4. **Sequential selection**: No rarest-first strategy yet
-5. **No bandwidth limiting**: Uses all available bandwidth
-6. **Unit tests**: Test coverage needs improvement
+4. **No bandwidth limiting**: Uses all available bandwidth
+5. **Unit tests**: Test coverage needs improvement
 
 ## Tests
 
@@ -604,13 +646,12 @@ Make sure to:
 
 Contributions are welcome! Priority improvement areas:
 
-1. **Rarest-first strategy** - Intelligent piece selection
-2. **Unit tests** - Complete test coverage
-3. **Download resume** - Save/restore state
-4. **Active upload** - Better seeding management
-5. **Advanced DHT** - Complete Kademlia routing table
-6. **Bandwidth limiting** - Rate limiting
-7. **Documentation** - Continuous improvement
+1. **Unit tests** - Complete test coverage
+2. **Download resume** - Save/restore state
+3. **Active upload** - Better seeding management
+4. **Advanced DHT** - Complete Kademlia routing table
+5. **Bandwidth limiting** - Rate limiting
+6. **Documentation** - Continuous improvement
 
 
 ---
