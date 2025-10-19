@@ -7,6 +7,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextTorrent.Core", "NextTor
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextTorrent.Console", "NextTorrent.Console\NextTorrent.Console.csproj", "{CCC7ED19-BC55-4344-90A5-5580CBC8F830}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextTorrent.Tests", "NextTorrent.Tests\NextTorrent.Tests.csproj", "{4A054231-624F-0068-A8E8-F896B1CC7821}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextTorrent.Avalonia", "NextTorrent.Avalonia\NextTorrent.Avalonia.csproj", "{725A906A-C987-4275-B51E-1A2EB1DEBA14}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -41,8 +45,35 @@ Global
 		{CCC7ED19-BC55-4344-90A5-5580CBC8F830}.Release|x64.Build.0 = Release|Any CPU
 		{CCC7ED19-BC55-4344-90A5-5580CBC8F830}.Release|x86.ActiveCfg = Release|Any CPU
 		{CCC7ED19-BC55-4344-90A5-5580CBC8F830}.Release|x86.Build.0 = Release|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Debug|x64.Build.0 = Debug|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Debug|x86.Build.0 = Debug|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Release|x64.ActiveCfg = Release|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Release|x64.Build.0 = Release|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Release|x86.ActiveCfg = Release|Any CPU
+		{4A054231-624F-0068-A8E8-F896B1CC7821}.Release|x86.Build.0 = Release|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Debug|x64.Build.0 = Debug|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Debug|x86.Build.0 = Debug|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Release|Any CPU.Build.0 = Release|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Release|x64.ActiveCfg = Release|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Release|x64.Build.0 = Release|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Release|x86.ActiveCfg = Release|Any CPU
+		{725A906A-C987-4275-B51E-1A2EB1DEBA14}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {059A74B6-3CF1-415B-AA95-79CFEE8FDA0E}
 	EndGlobalSection
 EndGlobal
