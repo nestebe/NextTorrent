@@ -348,6 +348,12 @@ public class TorrentManagerV2 : IDisposable
         }
         finally
         {
+            // Remove peer's bitfield from rarity tracking
+            if (peerState.Bitfield != null)
+            {
+                _pieceSelector.RemovePeerBitfield(peerState.Bitfield);
+            }
+
             _peerStates.TryRemove(peerState.Key, out _);
             peerState.Connection?.Dispose();
             Log($"Peer {peerState.Key} disconnected");
@@ -370,6 +376,8 @@ public class TorrentManagerV2 : IDisposable
             case BitfieldMessage bitfield:
                 peerState.Bitfield = bitfield.Bitfield;
                 Log($"Received bitfield from {peerState.Key}");
+                // Update rarity tracking for rarest-first selection
+                _pieceSelector.AddPeerBitfield(bitfield.Bitfield);
                 break;
 
             case HaveMessage have:
@@ -383,6 +391,8 @@ public class TorrentManagerV2 : IDisposable
                         peerState.Bitfield[byteIndex] |= (byte)(1 << bitIndex);
                     }
                 }
+                // Update rarity tracking for rarest-first selection
+                _pieceSelector.AddPeerPiece(have.PieceIndex);
                 break;
 
             case PieceMessage piece:
